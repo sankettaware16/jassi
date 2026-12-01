@@ -32,6 +32,30 @@ git clone https://github.com/sankettaware16/jassi.git && cd jassi && ./install.s
 
 Then open the address it prints and follow the setup wizard. Requires Docker with the compose plugin.
 
+## Works out of the box, no API key needed
+
+Right after install, Jassi starts collecting from these **10 free threat feeds with no account and no
+key**. They are enabled by default, so the dashboard fills with real data before you configure anything.
+
+| Feed | Indicators | What it lists |
+|---|---|---|
+| OpenPhish Community | URL | live phishing URLs |
+| Phishing Army | domain | phishing domains |
+| abuse.ch Feodo Tracker | IP | botnet command-and-control servers |
+| Spamhaus DROP | CIDR | hijacked and criminal networks |
+| Emerging Threats compromised IPs | IP | known compromised hosts |
+| CINS Army | IP | poor-reputation attacking IPs |
+| blocklist.de | IP | brute-force and attack sources |
+| DShield top attacking networks | CIDR | the most active attacking /24 networks |
+| Tor exit nodes | IP | anonymiser exits (scored lower on purpose) |
+| Botvrij.eu | IP, domain | malware infrastructure |
+
+**DarkWatch** also needs no key for its default sources: ransomware.live (ransomware leak-site victims),
+Hudson Rock Cavalier (infostealer exposure), Ahmia (onion search) and crt.sh (look-alike certificates).
+
+Add free keys later for more coverage: AbuseIPDB, AlienVault OTX, abuse.ch (URLhaus and ThreatFox),
+VirusTotal, Shodan, Censys and MISP. See the full list under [Sources](#sources-built-in).
+
 ## Why "Jassi"?
 
 > *"Ghayal hoon, isliye ghatak hoon."* — *Dhurandhar*
