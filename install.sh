@@ -99,6 +99,7 @@ LINES=(
   "Agar tum logon ke patakhe khatam ho gaye ho, toh main dhamaka shuru karu.|Dhurandhar"
   "Hum mard hain, Jaskirat. Paida hone se marne tak, hamara farz hai ladna.|Dhurandhar"
   "Ghar ki yaad nahi aayi tujhe, Jassi?|Dhurandhar: The Revenge"
+  "Hausla. Indhan. Badla.|Dhurandhar: The Revenge"
 )
 PICK="${LINES[RANDOM % ${#LINES[@]}]}"
 printf '\n  %s"%s"%s  — %s\n  Undercover in hostile feeds. First-line intel, delivered quietly.\n\n' "$B" "${PICK%%|*}" "$N" "${PICK##*|}"

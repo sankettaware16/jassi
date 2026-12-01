@@ -39,6 +39,8 @@ Then open the address it prints and follow the setup wizard. Requires Docker wit
 > *"Hum mard hain, Jaskirat. Paida hone se marne tak, hamara farz hai ladna."* — *Dhurandhar*
 >
 > *"Ghar ki yaad nahi aayi tujhe, Jassi?"* — *Dhurandhar: The Revenge*
+>
+> *"Hausla. Indhan. Badla."* — *Dhurandhar: The Revenge*
 
 Jassi is the short name of Jaskirat Singh, the undercover agent in the film *Dhurandhar* who works
 deep inside hostile territory and passes first-line intelligence back to India. This tool does the
