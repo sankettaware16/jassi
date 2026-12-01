@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: jassi
+          POSTGRES_PASSWORD: jassi
+          POSTGRES_DB: jassi
+        ports: ["55433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jassi" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Create test databases
+        run: |
+          for d in pipeline lifecycle api kibana darkwatch outputs orphans secreview; do
+            PGPASSWORD=jassi psql -h localhost -p 55433 -U jassi -d jassi -c "create database jassi_$d"
+          done
+      - name: Tests
+        working-directory: backend
+        run: |
+          uv sync
+          uv run pytest -o addopts='' -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run build
