@@ -93,7 +93,15 @@ port_busy() {
 }
 
 printf '\n%s     ██╗ █████╗ ███████╗███████╗██╗\n     ██║██╔══██╗██╔════╝██╔════╝██║\n     ██║███████║███████╗███████╗██║\n██   ██║██╔══██║╚════██║╚════██║██║\n╚█████╔╝██║  ██║███████║███████║██║\n ╚════╝ ╚═╝  ╚═╝╚══════╝╚══════╝╚═╝%s\n' "$R" "$N"
-printf '\n  %s"Ghar ki yaad nahi aayi tujhe, Jassi?"%s  — Dhurandhar: The Revenge\n  Undercover in hostile feeds. First-line intel, delivered quietly.\n\n' "$B" "$N"
+# one line from the films per run (Dhurandhar and Dhurandhar: The Revenge)
+LINES=(
+  "Ghayal hoon, isliye ghatak hoon.|Dhurandhar"
+  "Agar tum logon ke patakhe khatam ho gaye ho, toh main dhamaka shuru karu.|Dhurandhar"
+  "Hum mard hain, Jaskirat. Paida hone se marne tak, hamara farz hai ladna.|Dhurandhar"
+  "Ghar ki yaad nahi aayi tujhe, Jassi?|Dhurandhar: The Revenge"
+)
+PICK="${LINES[RANDOM % ${#LINES[@]}]}"
+printf '\n  %s"%s"%s  — %s\n  Undercover in hostile feeds. First-line intel, delivered quietly.\n\n' "$B" "${PICK%%|*}" "$N" "${PICK##*|}"
 printf '%sJassi%s — threat intelligence pipeline + DarkWatch · installer\n' "$B" "$N"
 
 step "Checking Docker"
