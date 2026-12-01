@@ -1,9 +1,10 @@
 /** Dashboard: KPIs, severity distribution, 14-day ingest, sources and outputs health, DarkWatch. */
-import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Card, CardTitle, Empty, ErrorBox, Kpi, Loading, PageHeader, StatusDot, StatusPill } from "../components/ui";
+import { Button, Card, CardTitle, Empty, ErrorBox, Kpi, Loading, PageHeader, StatusDot, StatusPill } from "../components/ui";
+import { useToast } from "../components/toast";
 import { cn, label, num, relTime, SEVERITIES } from "../lib/format";
 import type { Dashboard as D, HealthRow, SeriesPoint } from "../types";
 
@@ -36,7 +37,11 @@ function SeverityBar({ bySev }: { bySev: Record<string, number> }) {
       ) : (
         <>
           <div className="flex h-3 w-full overflow-hidden rounded-full bg-viz-track" role="img" aria-label={SEVERITIES.map((s) => `${s} ${bySev[s] ?? 0}`).join(", ")}>
-            {SEVERITIES.map((s) => (bySev[s] ? <span key={s} className={SEV_BG[s]} style={{ width: `${(bySev[s] / total) * 100}%` }} /> : null))}
+            {SEVERITIES.map((s) =>
+              bySev[s] ? (
+                <Link key={s} to={`/indicators?severity=${s}&status=active`} className={cn(SEV_BG[s], "transition-opacity hover:opacity-70 focus-visible:opacity-70")} style={{ width: `${(bySev[s] / total) * 100}%` }} title={`${s}: ${num(bySev[s])} (${((bySev[s] / total) * 100).toFixed(1)}%). Click to list.`} aria-label={`${s}: ${num(bySev[s])}`} />
+              ) : null,
+            )}
           </div>
           <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 text-sm">
             {SEVERITIES.map((s) => (
@@ -56,7 +61,9 @@ function SeverityBar({ bySev }: { bySev: Record<string, number> }) {
 }
 
 function IngestChart({ series }: { series: SeriesPoint[] }) {
-  const pts = series.slice(-14).map((p) => ({ ...p, day: p.day ?? p.date ?? "" }));
+  const [range, setRange] = useState<7 | 14>(14);
+  const [hover, setHover] = useState<number | null>(null);
+  const pts = series.slice(-range).map((p) => ({ ...p, day: p.day ?? p.date ?? "" }));
   const max = Math.max(1, ...pts.map((p) => Math.max(p.new, p.removed ?? 0)));
   const W = 560;
   const H = 160;
@@ -64,8 +71,15 @@ function IngestChart({ series }: { series: SeriesPoint[] }) {
   return (
     <Card>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <CardTitle>New and removed indicators, last 14 days</CardTitle>
-        <span className="flex gap-4 text-xs text-muted">
+        <CardTitle>New and removed indicators, last {range} days</CardTitle>
+        <span className="flex items-center gap-3 text-xs text-muted">
+          <span className="flex gap-1" role="group" aria-label="Time range">
+            {([7, 14] as const).map((r) => (
+              <button key={r} type="button" onClick={() => { setRange(r); setHover(null); }} aria-pressed={range === r} className={cn("cursor-pointer rounded-full border-0 px-2.5 py-0.5 text-xs", range === r ? "bg-accent text-white" : "bg-surface-2 text-text hover:bg-surface-3")}>
+                {r}d
+              </button>
+            ))}
+          </span>
           <span className="flex items-center gap-1.5">
             <span className="dot bg-viz-1" aria-hidden="true" /> new
           </span>
@@ -86,8 +100,8 @@ function IngestChart({ series }: { series: SeriesPoint[] }) {
             const hr = ((p.removed ?? 0) / max) * (H - 4);
             const x = i * bw;
             return (
-              <g key={p.day}>
-                <title>{`${p.day}: ${num(p.new)} new, ${num(p.removed ?? 0)} removed`}</title>
+              <g key={p.day} className={cn("bar-col", hover === i && "is-on")} tabIndex={0} role="img" aria-label={`${p.day}: ${num(p.new)} new, ${num(p.removed ?? 0)} removed`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}>
+                <rect className="bar-hit fill-transparent" x={x} y={0} width={bw} height={H + 22} rx={4} />
                 <rect x={x + bw * 0.12} y={H - h} width={bw * 0.4} height={Math.max(h, p.new ? 1 : 0)} rx={2} className="bar-grow fill-viz-1" />
                 <rect x={x + bw * 0.54} y={H - hr} width={bw * 0.32} height={Math.max(hr, p.removed ? 1 : 0)} rx={2} className="bar-grow fill-viz-rest" />
                 {(i % 2 === 0 || pts.length <= 7) && (
@@ -100,12 +114,30 @@ function IngestChart({ series }: { series: SeriesPoint[] }) {
           })}
         </svg>
       )}
-      {pts.some((p) => p.new > 0) && <p className="m-0 mt-1 text-xs text-muted">Peak: {num(max)} per day</p>}
+      {pts.length > 0 && (
+        <p className="m-0 mt-1 min-h-5 text-xs text-muted" aria-live="polite">
+          {hover !== null && pts[hover]
+            ? `${pts[hover].day}: ${num(pts[hover].new)} new, ${num(pts[hover].removed ?? 0)} removed`
+            : pts.some((p) => p.new > 0)
+              ? `Peak: ${num(max)} per day. Hover a day for details.`
+              : ""}
+        </p>
+      )}
     </Card>
   );
 }
 
 function HealthList({ title, rows, kind, empty }: { title: string; rows: HealthRow[]; kind: "source" | "output"; empty: React.ReactNode }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const act = useMutation({
+    mutationFn: (r: HealthRow) => (kind === "source" ? api.runConnector(r.id) : api.syncOutput(r.id)),
+    onSuccess: (_d, r) => {
+      toast.ok(kind === "source" ? `${r.name} queued. Results appear in a minute.` : `${r.name} sync started.`);
+      window.setTimeout(() => void qc.invalidateQueries({ queryKey: ["dashboard"] }), 4000);
+    },
+    onError: (e) => toast.error(e, "Could not start it"),
+  });
   return (
     <Card>
       <div className="flex items-baseline justify-between">
@@ -133,6 +165,11 @@ function HealthList({ title, rows, kind, empty }: { title: string; rows: HealthR
                       {num(r.ioc_count ?? r.last_count)}
                     </span>
                     {r.enabled ? <StatusPill status={r.last_status} text={onDemand ? "on demand" : undefined} /> : <StatusPill status="never" text="off" />}
+                    {r.enabled && !onDemand && r.category !== "enrichment" && (
+                      <Button size="sm" busy={act.isPending && act.variables?.id === r.id} onClick={() => act.mutate(r)} aria-label={`${kind === "source" ? "Run" : "Sync"} ${r.name} now`}>
+                        {kind === "source" ? "Run now" : "Sync now"}
+                      </Button>
+                    )}
                   </span>
                 </div>
                 <span className="pl-4 text-xs text-muted">{onDemand ? "look-up when an indicator page opens" : `${kind === "source" ? "last run" : "last sync"} ${relTime(when)}`}</span>
@@ -179,8 +216,25 @@ function DarkWatchTile() {
   );
 }
 
+const NOTICE_KEY = "jassi-default-feeds-notice";
+
 export function Dashboard() {
   const q = useQuery({ queryKey: ["dashboard"], queryFn: api.dashboard, refetchInterval: 15_000 });
+  const [noticeGone, setNoticeGone] = useState(() => {
+    try {
+      return localStorage.getItem(NOTICE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function dismissNotice() {
+    setNoticeGone(true);
+    try {
+      localStorage.setItem(NOTICE_KEY, "1");
+    } catch {
+      /* the notice just returns next visit */
+    }
+  }
   useEffect(() => {
     document.title = "Dashboard · Jassi";
   }, []);
@@ -189,21 +243,45 @@ export function Dashboard() {
   const d = pick(q.data);
   const crit = d.bySev.critical ?? 0;
   const high = d.bySev.high ?? 0;
+  const feedsOn = d.sources.filter((r) => r.enabled && r.category !== "enrichment").length;
   return (
     <>
-      <PageHeader title="Dashboard" sub="What Jassi collected, how it scored it and where it went. Refreshes every 15 seconds." />
+      <PageHeader
+        title="Dashboard"
+        sub="What Jassi collected, how it scored it and where it went. Refreshes every 15 seconds; click any tile, bar or number to see the indicators behind it."
+        actions={
+          <>
+            <span className="text-xs text-muted" aria-live="polite">
+              updated {relTime(new Date(q.dataUpdatedAt).toISOString())}
+            </span>
+            <Button size="sm" busy={q.isFetching} onClick={() => void q.refetch()}>
+              Refresh
+            </Button>
+          </>
+        }
+      />
+      {feedsOn > 0 && !noticeGone && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface p-4 text-sm" role="note">
+          <span>
+            Data comes from <strong>{feedsOn} free feed{feedsOn === 1 ? "" : "s"}</strong> enabled by default, no API key needed. <Link to="/sources">Manage them in Sources</Link>.
+          </span>
+          <Button size="sm" onClick={dismissNotice}>
+            Got it
+          </Button>
+        </div>
+      )}
       {d.sources.length === 0 && (
         <Empty title="No sources yet" action={<Link to="/sources" className="text-sm">Add sources →</Link>}>
           Add threat-intel sources so Jassi has something to collect. Many free feeds need no key at all.
         </Empty>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Kpi label="Active indicators" value={num(d.active)} hint="being delivered now" />
-        <Kpi label="Critical" value={num(crit)} tone="critical" hint="block immediately" />
-        <Kpi label="High" value={num(high)} tone="high" hint="strong evidence" />
-        <Kpi label="Multi-source" value={num(d.multi)} hint="reported by 2+ sources" tone="info" />
-        <Kpi label="New, 24 h" value={num(d.new24)} hint="first seen today" />
-        <Kpi label="Removed, 24 h" value={num(d.removed24)} hint="expired or allowlisted" tone="ok" />
+        <Kpi to="/indicators?status=active" label="Active indicators" value={num(d.active)} hint="being delivered now" />
+        <Kpi to="/indicators?severity=critical&status=active" label="Critical" value={num(crit)} tone="critical" hint="block immediately" />
+        <Kpi to="/indicators?severity=high&status=active" label="High" value={num(high)} tone="high" hint="strong evidence" />
+        <Kpi to="/indicators?min_sources=2&status=active" label="Multi-source" value={num(d.multi)} hint="reported by 2+ sources" tone="info" />
+        <Kpi to="/indicators?new_hours=24&status=active&sort=-first_seen" label="New, 24 h" value={num(d.new24)} hint="first seen today" />
+        <Kpi to="/indicators?status=expired&sort=-last_seen" label="Removed, 24 h" value={num(d.removed24)} hint="expired or allowlisted" tone="ok" />
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <IngestChart series={d.series} />
@@ -245,7 +323,11 @@ export function Dashboard() {
               <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                 {Object.entries(d.byType).map(([t, n]) => (
                   <div key={t} className="contents">
-                    <dt className="text-muted">{t}</dt>
+                    <dt>
+                      <Link to={`/indicators?type=${t}&status=active`} className="text-muted no-underline hover:text-text hover:underline">
+                        {t}
+                      </Link>
+                    </dt>
                     <dd className="m-0 text-right tabular-nums">{num(n)}</dd>
                   </div>
                 ))}

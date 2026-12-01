@@ -1,5 +1,6 @@
 /** UI primitives: pill buttons, soft tiles, labelled fields, chips with text. */
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { cn } from "../lib/format";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -303,14 +304,22 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
   );
 }
 
-export function Kpi({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "critical" | "high" | "ok" | "info" }) {
+export function Kpi({ label, value, hint, tone, to }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "critical" | "high" | "ok" | "info"; to?: string }) {
   const color = tone ? { critical: "text-critical", high: "text-high", ok: "text-ok", info: "text-info" }[tone] : "";
-  return (
-    <div className="tile-kpi flex flex-col gap-1">
+  const body = (
+    <>
       <p className="m-0 text-sm text-muted">{label}</p>
       <p className={cn("m-0 text-[2rem] leading-tight font-semibold tracking-tight tabular-nums", color)}>{value}</p>
       {hint && <p className="m-0 text-xs text-muted">{hint}</p>}
-    </div>
+    </>
+  );
+  const cls = "tile-kpi flex flex-col gap-1 text-text no-underline";
+  return to ? (
+    <Link to={to} className={cn(cls, "tile-link")} aria-label={`${label}: ${typeof value === "string" || typeof value === "number" ? value : ""}. Show these indicators`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 

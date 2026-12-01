@@ -32,7 +32,7 @@ export function Indicators() {
   useEffect(() => {
     document.title = "Indicators · Jassi";
   }, []);
-  const query: IocQuery = { q: f("q"), type: f("type"), severity: f("severity"), status: f("status") || undefined, source: f("source"), category: f("category"), page, page_size: PAGE_SIZE, sort };
+  const query: IocQuery = { q: f("q"), type: f("type"), severity: f("severity"), status: f("status") || undefined, source: f("source"), category: f("category"), min_sources: f("min_sources"), new_hours: f("new_hours"), page, page_size: PAGE_SIZE, sort };
   const list = useQuery({ queryKey: ["iocs", query], queryFn: () => api.iocs(query), placeholderData: keepPreviousData });
   const connectors = useQuery({ queryKey: ["connectors"], queryFn: api.connectors, staleTime: 60_000 });
   function set(k: string, v: string) {
@@ -56,7 +56,7 @@ export function Indicators() {
       setExporting(null);
     }
   }
-  const filters = [f("type"), f("severity"), f("status"), f("source"), f("category"), f("q")].some(Boolean);
+  const filters = [f("type"), f("severity"), f("status"), f("source"), f("category"), f("q"), f("min_sources"), f("new_hours")].some(Boolean);
   return (
     <>
       <PageHeader
@@ -89,6 +89,21 @@ export function Indicators() {
             Search
           </Button>
         </div>
+        {(f("min_sources") || f("new_hours")) && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted">Filtered by:</span>
+            {f("min_sources") && (
+              <button type="button" className="cursor-pointer rounded-full border-0 bg-surface-2 px-3 py-1 text-xs text-text hover:bg-surface-3" onClick={() => set("min_sources", "")} aria-label="Remove filter reported by 2 or more sources">
+                reported by {f("min_sources")}+ sources ✕
+              </button>
+            )}
+            {f("new_hours") && (
+              <button type="button" className="cursor-pointer rounded-full border-0 bg-surface-2 px-3 py-1 text-xs text-text hover:bg-surface-3" onClick={() => set("new_hours", "")} aria-label="Remove filter first seen in the last hours">
+                first seen in the last {f("new_hours")} h ✕
+              </button>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
           <Select aria-label="Type" value={f("type")} onChange={(e) => set("type", e.target.value)}>
             <option value="">All types</option>

@@ -229,13 +229,22 @@ function KeysStep({ freeFeeds, setFreeFeeds }: { freeFeeds: boolean; setFreeFeed
   const free = catalog.data.filter((c) => c.category === "feed" && !c.requires_key && !c.deprecated && !["generic_feed", "misp"].includes(c.kind));
   return (
     <div className="flex flex-col gap-4">
-      <label className="setup-tile flex cursor-pointer items-start gap-3">
-        <input type="checkbox" className="mt-1 size-5 accent-accent" checked={freeFeeds} onChange={(e) => setFreeFeeds(e.target.checked)} />
-        <span className="flex flex-col gap-1">
-          <span className="text-lg font-semibold">Turn on the {free.length} free feeds that need no key (recommended)</span>
-          <span className="text-[0.9375rem] text-(--s-muted)">{free.map((f) => f.name).join(", ")}.</span>
-        </span>
-      </label>
+      {free.filter((f) => !kinds.has(f.kind)).length === 0 ? (
+        <div className="setup-tile flex flex-col gap-1">
+          <span className="text-lg font-semibold">These {free.length} free feeds are already running. Add keys to get more.</span>
+          <span className="text-[0.9375rem] text-(--s-muted)">{free.map((f) => f.name).join(", ")}. No key needed, so data is already flowing in.</span>
+        </div>
+      ) : (
+        <label className="setup-tile flex cursor-pointer items-start gap-3">
+          <input type="checkbox" className="mt-1 size-5 accent-accent" checked={freeFeeds} onChange={(e) => setFreeFeeds(e.target.checked)} />
+          <span className="flex flex-col gap-1">
+            <span className="text-lg font-semibold">Turn on the {free.filter((f) => !kinds.has(f.kind)).length} more free feeds that need no key (recommended)</span>
+            <span className="text-[0.9375rem] text-(--s-muted)">
+              {free.filter((f) => !kinds.has(f.kind)).map((f) => f.name).join(", ")}. {free.length - free.filter((f) => !kinds.has(f.kind)).length} other free feeds are already running.
+            </span>
+          </span>
+        </label>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {KEY_CARDS.map((c) => (
           <KeyTile key={c.kind} card={c} meta={catalog.data.find((m) => m.kind === c.kind)} configured={kinds.has(c.kind)} onSaved={() => void qc.invalidateQueries({ queryKey: ["connectors"] })} />

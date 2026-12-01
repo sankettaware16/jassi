@@ -570,6 +570,22 @@
   border-radius: var(--radius-card);
   padding: 1.25rem;
 }
+.tile-link {
+  transition: background-color 0.15s, transform 0.15s;
+}
+.tile-link:hover,
+.tile-link:focus-visible {
+  background: var(--surface-2);
+  transform: translateY(-2px);
+}
+.bar-col {
+  cursor: pointer;
+}
+.bar-col:hover .bar-hit,
+.bar-col:focus .bar-hit,
+.bar-col.is-on .bar-hit {
+  fill: var(--surface-2);
+}
 .dot {
   display: inline-block;
   width: 0.5rem;

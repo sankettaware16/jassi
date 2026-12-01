@@ -205,6 +205,8 @@ export interface IocQuery {
   status?: string;
   source?: string;
   category?: string;
+  min_sources?: string;
+  new_hours?: string;
   page?: number;
   page_size?: number;
   sort?: string;
