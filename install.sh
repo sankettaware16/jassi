@@ -93,7 +93,7 @@ port_busy() {
 }
 
 printf '\n%s     ██╗ █████╗ ███████╗███████╗██╗\n     ██║██╔══██╗██╔════╝██╔════╝██║\n     ██║███████║███████╗███████╗██║\n██   ██║██╔══██║╚════██║╚════██║██║\n╚█████╔╝██║  ██║███████║███████║██║\n ╚════╝ ╚═╝  ╚═╝╚══════╝╚══════╝╚═╝%s\n' "$R" "$N"
-printf '\n  %sDhurandhar intel, delivered quietly.%s  Undercover in hostile feeds.\n\n' "$B" "$N"
+printf '\n  %s"Ghar ki yaad nahi aayi tujhe, Jassi?"%s  — Dhurandhar: The Revenge\n  Undercover in hostile feeds. First-line intel, delivered quietly.\n\n' "$B" "$N"
 printf '%sJassi%s — threat intelligence pipeline + DarkWatch · installer\n' "$B" "$N"
 
 step "Checking Docker"
