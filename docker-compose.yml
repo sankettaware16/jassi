@@ -1,0 +1,137 @@
+# Jassi threat-intel pipeline + DarkWatch. Start with ./install.sh (generates .env).
+#   docker compose up -d                  db + app (API/UI on :${JASSI_PORT}) + worker
+#   docker compose --profile elk up -d    also a trial Elasticsearch + Kibana (local only)
+# Production ELK is your own cluster: connect it in the UI (Outputs -> Elasticsearch).
+name: jassi
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-jassi}:${POSTGRES_PASSWORD:?run ./install.sh or set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-jassi}
+  APP_SECRET: ${APP_SECRET:?run ./install.sh or set APP_SECRET in .env}
+  APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+  TZ: ${TZ:-UTC}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jassi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./install.sh or set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-jassi}
+      TZ: UTC
+      PGTZ: UTC
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-256MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-768MB}
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_compression=on
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - random_page_cost=1.1
+    volumes:
+      - jassi-db:/var/lib/postgresql/data
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  app:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    image: jassi-ti:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *app-env
+    ports:
+      - "${JASSI_BIND:-0.0.0.0}:${JASSI_PORT:-8080}:8080"
+    logging: *logging
+
+  worker:
+    image: jassi-ti:latest
+    pull_policy: never
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    environment: *app-env
+    healthcheck:
+      disable: true
+    stop_grace_period: 30s
+    logging: *logging
+
+  elasticsearch:
+    profiles: ["elk"]
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELK_VERSION:-8.19.12}
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      # Local trial ONLY: no auth/TLS. Ports are bound to 127.0.0.1 by default (ELK_BIND).
+      xpack.security.enabled: "false"
+      xpack.ml.enabled: "false"
+      ES_JAVA_OPTS: ${ES_JAVA_OPTS:--Xms1g -Xmx1g}
+      cluster.routing.allocation.disk.threshold_enabled: "false"
+    volumes:
+      - jassi-es:/usr/share/elasticsearch/data
+    ports:
+      - "${ELK_BIND:-127.0.0.1}:9200:9200"
+    mem_limit: 2g
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    logging: *logging
+
+  kibana:
+    profiles: ["elk"]
+    image: docker.elastic.co/kibana/kibana:${ELK_VERSION:-8.19.12}
+    restart: unless-stopped
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      # needed to create detection rules (trial stack only; set your own in production Kibana)
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:-jassi-trial-kibana-saved-objects-key-0123456789}
+      TELEMETRY_OPTIN: "false"
+    ports:
+      - "${ELK_BIND:-127.0.0.1}:5601:5601"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:5601/api/status >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+    logging: *logging
+
+volumes:
+  jassi-db:
+  jassi-es:
