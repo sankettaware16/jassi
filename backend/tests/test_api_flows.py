@@ -169,6 +169,10 @@ def test_iocs_list_filter_patch_export(client):
     assert client.get("/api/iocs", params={"status": "all"}).json()["total"] == 4
     assert client.get("/api/iocs", params={"min_score": 70}).json()["total"] == 2
     assert client.get("/api/iocs", params={"category": "phishing"}).json()["total"] == 1
+    assert client.get("/api/iocs", params={"min_sources": 2}).json()["total"] == 1
+    assert client.get("/api/iocs", params={"min_sources": 0}).status_code == 422
+    assert client.get("/api/iocs", params={"new_hours": 24}).json()["total"] == 3
+    assert client.get("/api/iocs", params={"new_hours": 24, "status": "all"}).json()["total"] == 4
     cid = next(i["id"] for i in client.get("/api/connectors").json()["items"] if i["kind"] == "fake_feed")
     assert client.get("/api/iocs", params={"source": cid}).json()["total"] == 1
     assert client.get("/api/iocs", params={"sort": "bad"}).status_code == 422

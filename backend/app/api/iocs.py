@@ -7,6 +7,7 @@ import json
 import logging
 import uuid
 from collections.abc import Iterator
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -48,6 +49,8 @@ class IocFilters:
         source: int | None = None,
         category: str | None = None,
         min_score: int | None = Query(None, ge=0, le=100),
+        min_sources: int | None = Query(None, ge=1, le=50),
+        new_hours: int | None = Query(None, ge=1, le=24 * 365),
         sort: str = "-score",
     ):
         if type and type not in IOC_TYPES:
@@ -60,6 +63,7 @@ class IocFilters:
             raise HTTPException(422, f"sort must be one of {', '.join(SORTS)}")
         self.q, self.type, self.severity, self.status = (q or "").strip(), type, severity, status
         self.source, self.category, self.min_score, self.sort = source, category, min_score, sort
+        self.min_sources, self.new_hours = min_sources, new_hours
 
     def apply(self, stmt):
         if self.q:
@@ -76,6 +80,10 @@ class IocFilters:
             stmt = stmt.where(IOC.categories.contains([self.category]))
         if self.min_score is not None:
             stmt = stmt.where(IOC.score >= self.min_score)
+        if self.min_sources is not None:
+            stmt = stmt.where(IOC.source_count >= self.min_sources)
+        if self.new_hours is not None:
+            stmt = stmt.where(IOC.first_seen >= func.now() - timedelta(hours=self.new_hours))
         return stmt
 
     def ordered(self, stmt):
