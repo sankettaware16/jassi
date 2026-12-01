@@ -1,0 +1,33 @@
+[project]
+name = "jassi"
+version = "1.0.0"
+description = "Jassi threat intel pipeline + DarkWatch"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlalchemy>=2.0.30",
+  "psycopg[binary]>=3.2",
+  "httpx>=0.27",
+  "apscheduler>=3.10,<4",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.3",
+  "argon2-cffi>=23.1",
+  "cryptography>=42",
+  "itsdangerous>=2.2",
+  "tldextract>=5.1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "respx>=0.21"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
