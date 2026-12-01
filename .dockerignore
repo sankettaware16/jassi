@@ -1,0 +1,22 @@
+# Never ship secrets or local state into the image
+.env
+.env.*
+!.env.example
+key.txt
+**/.env
+**/key.txt
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.venv
+**/node_modules
+frontend/dist
+backend/app/static
+backend/tests
+data
+docs
+scripts
+*.md
+!frontend/**/*.md

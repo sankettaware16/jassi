@@ -1,0 +1,11 @@
+key.txt
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+frontend/dist/
+backend/app/static/
+.pytest_cache/
+data/
+ADMIN_CREDENTIALS.txt
