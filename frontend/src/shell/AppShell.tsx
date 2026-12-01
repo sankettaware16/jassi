@@ -122,9 +122,12 @@ export function AppShell() {
       </a>
       <aside className="hidden bg-surface md:sticky md:top-0 md:block md:h-screen md:overflow-y-auto">
         <div className="px-5 pt-5 pb-4">
-          <NavLink to="/" className="flex flex-col gap-0.5 text-text no-underline">
-            <span className="text-sm font-semibold tracking-[0.2em]">Jassi</span>
-            <span className="text-xs text-muted">threat-intel pipeline</span>
+          <NavLink to="/" className="flex items-center gap-3 text-text no-underline">
+            <img src="/jassi-avatar.png" alt="" width={40} height={40} className="size-10 rounded-full object-cover" />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-semibold tracking-[0.2em]">Jassi</span>
+              <span className="text-xs text-muted">threat-intel pipeline</span>
+            </span>
           </NavLink>
         </div>
         <div className="px-2.5 pb-6">

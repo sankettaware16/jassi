@@ -52,12 +52,18 @@ export function Login() {
     <div className="setup grid min-h-screen lg:grid-cols-[1.15fr_1fr]">
       <section className="cine flex flex-col justify-center gap-10 px-6 py-16 sm:px-12 lg:px-16">
         <div className="setup-chapter flex max-w-2xl flex-col gap-6">
-          <span className="text-sm font-semibold tracking-[0.2em]">Jassi</span>
+          <span className="flex items-center gap-3">
+            <img src="/jassi-avatar.png" alt="" width={44} height={44} className="size-11 rounded-full object-cover" />
+            <span className="text-sm font-semibold tracking-[0.2em]">Jassi</span>
+          </span>
           <h1 className="setup-h">
             <span className="setup-grad">Threat intel that blocks what matters.</span>
           </h1>
-          <p className="setup-sub">One pipeline from free threat-intel sources to your SIEM and firewalls. Scored, de-duplicated and kept fresh — set up in minutes, no code.</p>
+          <p className="setup-sub">Undercover in hostile feeds, first-line intel for your network. One pipeline from free threat-intel sources to your SIEM and firewalls. Scored, de-duplicated and kept fresh — set up in minutes, no code.</p>
         </div>
+        <figure className="m-0 max-w-2xl overflow-hidden rounded-3xl">
+          <img src="/jassi.jpg" alt="Illustration of Jassi, the undercover agent this tool is named after" className="block h-56 w-full object-cover object-[50%_30%] sm:h-72" />
+        </figure>
         <ul className="m-0 grid max-w-2xl list-none gap-3 p-0">
           {POINTS.map(([h, t]) => (
             <li key={h} className="setup-tile flex flex-col gap-1">
