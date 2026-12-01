@@ -9,6 +9,8 @@ Collect many free feeds, score by corroboration, keep the list clean, deliver to
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
 </p>
 
+<p align="center"><img src="docs/jassi.jpg" alt="Jassi" width="420"></p>
+
 ![Jassi dashboard](docs/screenshots/dashboard.png)
 
 Jassi collects malicious **IPs, networks (CIDR), domains and URLs** from many free threat-intel
@@ -52,8 +54,8 @@ firewalls. They complement each other.
 | ![Indicators](docs/screenshots/indicators.png) | ![Indicator detail](docs/screenshots/indicator-detail.png) |
 | **Sources** | **Destinations** |
 | ![Sources](docs/screenshots/sources.png) | ![Destinations](docs/screenshots/destinations.png) |
-| **DarkWatch** | |
-| ![DarkWatch](docs/screenshots/darkwatch.png) | |
+| **DarkWatch** | **Sign in** |
+| ![DarkWatch](docs/screenshots/darkwatch.png) | ![Sign in](docs/screenshots/login.png) |
 
 ## Features
 
