@@ -92,6 +92,8 @@ port_busy() {
   (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null && return 0 || return 1
 }
 
+printf '\n%s     ██╗ █████╗ ███████╗███████╗██╗\n     ██║██╔══██╗██╔════╝██╔════╝██║\n     ██║███████║███████╗███████╗██║\n██   ██║██╔══██║╚════██║╚════██║██║\n╚█████╔╝██║  ██║███████║███████║██║\n ╚════╝ ╚═╝  ╚═╝╚══════╝╚══════╝╚═╝%s\n' "$R" "$N"
+printf '\n  %sDhurandhar intel, delivered quietly.%s  Undercover in hostile feeds.\n\n' "$B" "$N"
 printf '%sJassi%s — threat intelligence pipeline + DarkWatch · installer\n' "$B" "$N"
 
 step "Checking Docker"
@@ -232,7 +234,7 @@ if [ "$WITH_ELK" -eq 1 ]; then
   printf '\n'
 fi
 
-printf '\n%s%sJassi is ready.%s\n\n' "$G" "$B" "$N"
+printf '\n%s%sJassi is in position. Intel starts flowing once you turn on sources.%s\n\n' "$G" "$B" "$N"
 printf '  Open:        %s%s%s\n' "$B" "${APP_BASE_URL:-http://localhost:$JASSI_PORT}" "$N"
 printf '  On this PC:  http://localhost:%s\n\n' "$JASSI_PORT"
 printf '  Next step: open it in your browser and follow the setup wizard\n'
